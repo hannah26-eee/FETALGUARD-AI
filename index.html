@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FETALGUARD AI</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#f3f4fa;color:#303047}
+header{background:#493b70;color:white;text-align:center;padding:20px}
+nav{display:flex;justify-content:center;gap:10px;
+padding:15px;background:white;flex-wrap:wrap}
+button{background:#62518c;color:white;border:0;
+padding:12px 18px;border-radius:7px;cursor:pointer;margin:4px}
+button:hover{background:#392c5e}
+.container{max-width:1100px;margin:auto;padding:18px}
+.dashboard{display:none}
+.dashboard.active{display:block}
+.card{background:white;padding:18px;border-radius:12px;
+margin:12px 0;box-shadow:0 2px 9px #00000010}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+h2,h3{color:#57447e}
+input{width:100%;padding:11px;margin:7px 0 14px;
+border:1px solid #ccc;border-radius:6px}
+.value{font-size:25px;font-weight:bold;color:#493b70}
+.alert{padding:13px;margin:10px 0;border-radius:7px;
+background:#fff0d5;border-left:5px solid orange}
+.good{background:#e1f5e8;border-left:5px solid green}
+.bad{background:#ffe4e4;border-left:5px solid red}
+label{font-weight:bold}
+small{color:#666}
+table{width:100%;border-collapse:collapse;background:white}
+td,th{padding:11px;border-bottom:1px solid #ddd;text-align:left}
+footer{text-align:center;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>FETALGUARD AI</h1>
+<p>Smart Pregnancy Monitoring System</p>
+</header>
+
+<nav>
+<button onclick="show('mother')">Mother Dashboard</button>
+<button onclick="show('doctor')">Doctor Dashboard</button>
+<button onclick="voice()">🔊 Voice Assistant</button>
+</nav>
+
+<div class="container">
+
+<!-- MOTHER DASHBOARD -->
+
+<section id="mother" class="dashboard active">
+
+<h2>Mother Dashboard</h2>
+
+<div class="card">
+<h3>Mother Details</h3>
+
+<label>Mother Name</label>
+<input id="name" value="Anitha">
+
+<label>Gestational Age (Weeks)</label>
+<input id="weeks" type="number" min="1" max="45" value="28">
+</div>
+
+<div class="card">
+<h3>Health Readings</h3>
+
+<label>Maternal Heart Rate (BPM)</label>
+<input id="bpm" type="number" placeholder="Example: 85">
+
+<label>Maternal SpO₂ Level (%)</label>
+<input id="spo2" type="number" placeholder="Example: 97">
+
+<label>Fetal Heart Rate (BPM)</label>
+<input id="fetal" type="number" placeholder="Example: 140">
+
+<label>Fetal Movement Count (in 2 hrs)</label>
+<input id="movement" type="number" min="0"
+placeholder="Example: 10">
+
+<button onclick="analyze()">Analyze Health</button>
+<button onclick="clearData()">Clear Values</button>
+</div>
+
+<h2>Health Monitoring Results</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>Maternal BPM</h3>
+<div class="value" id="showBpm">--</div>
+</div>
+
+<div class="card">
+<h3>Maternal SpO₂</h3>
+<div class="value" id="showSpo2">--</div>
+</div>
+
+<div class="card">
+<h3>Fetal BPM</h3>
+<div class="value" id="showFetal">--</div>
+</div>
+
+<div class="card">
+<h3>Fetal Movement (2 hrs)</h3>
+<div class="value" id="showMovement">--</div>
+</div>
+
+</div>
+
+<div class="card">
+<h3>AI Problem Detection and Explanation</h3>
+<div id="motherResult">
+Enter the readings and click Analyze Health.
+</div>
+</div>
+
+</section>
+
+
+<!-- DOCTOR DASHBOARD -->
+
+<section id="doctor" class="dashboard">
+
+<h2>Doctor Dashboard</h2>
+
+<div class="card">
+<h3>Patient Information</h3>
+<p><b>Mother Name:</b> <span id="dName">--</span></p>
+<p><b>Gestational Age:</b> <span id="dWeeks">--</span></p>
+<p><b>Patient ID:</b> FG001</p>
+</div>
+
+<h2>Patient Health Parameters</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>Maternal BPM</h3>
+<div class="value" id="dBpm">--</div>
+</div>
+
+<div class="card">
+<h3>Maternal SpO₂</h3>
+<div class="value" id="dSpo2">--</div>
+</div>
+
+<div class="card">
+<h3>Fetal BPM</h3>
+<div class="value" id="dFetal">--</div>
+</div>
+
+<div class="card">
+<h3>Fetal Movement (2 hrs)</h3>
+<div class="value" id="dMovement">--</div>
+</div>
+
+</div>
+
+<div class="card">
+<h3>Doctor's Health Analysis</h3>
+<div id="doctorResult">
+Waiting for patient readings.
+</div>
+</div>
+
+<div class="card">
+<h3>Patient Report</h3>
+<table>
+<tr><th>Parameter</th><th>Reading</th></tr>
+<tr><td>Maternal BPM</td><td id="tBpm">--</td></tr>
+<tr><td>Maternal SpO₂</td><td id="tSpo2">--</td></tr>
+<tr><td>Fetal BPM</td><td id="tFetal">--</td></tr>
+<tr><td>Fetal Movement (2 hrs)</td><td id="tMovement">--</td></tr>
+</table>
+</div>
+
+</section>
+</div>
+
+<footer>FETALGUARD AI | Hackathon Prototype</footer>
+
+<script>
+
+let report = {};
+
+function show(id){
+document.querySelectorAll('.dashboard').forEach(x=>{
+x.classList.remove('active');
+});
+document.getElementById(id).classList.add('active');
+}
+
+function analyze(){
+
+let name=document.getElementById('name').value.trim();
+let weeks=Number(document.getElementById('weeks').value);
+let bpm=document.getElementById('bpm').value;
+let spo2=document.getElementById('spo2').value;
+let fetal=document.getElementById('fetal').value;
+let movement=document.getElementById('movement').value;
+
+if(!name || !document.getElementById('weeks').value ||
+bpm==="" || spo2==="" || fetal==="" || movement===""){
+alert("Please enter all the required values.");
+return;
+}
+
+bpm=Number(bpm);
+spo2=Number(spo2);
+fetal=Number(fetal);
+movement=Number(movement);
+
+if(!Number.isFinite(bpm)||!Number.isFinite(spo2)||
+!Number.isFinite(fetal)||!Number.isFinite(movement)||
+!Number.isInteger(movement)||!Number.isInteger(weeks)||
+weeks<1||weeks>45||bpm<=0||spo2<=0||spo2>100||
+fetal<=0||movement<0){
+alert("Please enter valid positive readings and check the gestational age.");
+return;
+}
+
+report={name,weeks,bpm,spo2,fetal,movement};
+
+// MOTHER DASHBOARD
+
+document.getElementById('showBpm').innerText=bpm+" BPM";
+document.getElementById('showSpo2').innerText=spo2+"%";
+document.getElementById('showFetal').innerText=fetal+" BPM";
+document.getElementById('showMovement').innerText=
+movement+" in 2 hrs";
+
+// DOCTOR DASHBOARD
+
+document.getElementById('dName').innerText=name;
+document.getElementById('dWeeks').innerText=weeks+" Weeks";
+
+document.getElementById('dBpm').innerText=bpm+" BPM";
+document.getElementById('dSpo2').innerText=spo2+"%";
+document.getElementById('dFetal').innerText=fetal+" BPM";
+document.getElementById('dMovement').innerText=
+movement+" in 2 hrs";
+
+// PATIENT REPORT
+
+document.getElementById('tBpm').innerText=bpm+" BPM";
+document.getElementById('tSpo2').innerText=spo2+"%";
+document.getElementById('tFetal').innerText=fetal+" BPM";
+document.getElementById('tMovement').innerText=
+movement+" in 2 hrs";
+
+let results=[];
+
+function add(title,description,type){
+results.push(
+`<div class="alert ${type}">
+<b>${title}</b><br>${description}
+</div>`
+);
+}
+
+// Illustrative demonstration flags only.
+// These are not validated medical diagnostic thresholds.
+
+if(bpm<50 || bpm>120){
+add("Maternal Heart Rate – Needs Assessment",
+"Reading is outside this prototype's illustrative limits. Repeat the measurement and seek clinical assessment, especially if symptoms occur.","bad");
+}else{
+add("Maternal Heart Rate – No Demo Flag",
+"Reading did not trigger this prototype's illustrative heart-rate flag. This alone does not confirm maternal health.","good");
+}
+
+if(spo2<95){
+add("Maternal SpO₂ – Needs Assessment",
+"Oxygen saturation is below the demo's illustrative threshold. Check the measurement and seek prompt medical advice.","bad");
+}else{
+add("Maternal SpO₂ – No Demo Flag",
+"No low-oxygen flag was triggered by this demo reading. This does not rule out a health problem.","good");
+}
+
+if(fetal<110 || fetal>160){
+add("Fetal Heart Rate – Needs Assessment",
+"Reading is outside the illustrative range used in this demo. A healthcare professional should assess fetal heart activity.","bad");
+}else{
+add("Fetal Heart Rate – No Demo Flag",
+"Reading is within this demo's illustrative range. One reading cannot establish fetal wellbeing.","good");
+}
+
+if(movement===0){
+add("Fetal Movement – No Movement Recorded",
+"No movements were entered for this 2-hour entry. This is not a fetal wellbeing test. If movements are reduced or different from the baby's usual pattern, contact your maternity unit promptly. Do not wait for this app.","bad");
+}else{
+add("Fetal Movement – Count Recorded",
+movement+" fetal movements recorded in 2 hours. This count alone cannot establish fetal wellbeing. Follow your maternity team's movement-monitoring advice.","good");
+}
+
+let output=results.join("");
+
+let disclaimer=
+"<p><b>Important:</b> These are demonstration flags, not AI diagnosis. Clinical interpretation depends on pregnancy stage, symptoms, measurement quality and clinician assessment.</p>";
+
+document.getElementById('motherResult').innerHTML=
+output+disclaimer;
+
+document.getElementById('doctorResult').innerHTML=
+output+disclaimer;
+
+alert("Analysis completed! Both dashboards have been updated.");
+}
+
+function clearData(){
+
+["bpm","spo2","fetal","movement"].forEach(id=>{
+document.getElementById(id).value="";
+});
+
+document.getElementById('motherResult').innerHTML=
+"Enter the readings and click Analyze Health.";
+
+}
+
+function voice(){
+
+if(!report.name){
+alert("Please analyze the readings first.");
+return;
+}
+
+if(!('speechSynthesis' in window)){
+alert("Voice is not supported in this browser.");
+return;
+}
+
+let message=
+"FetalGuard AI report. Mother name "+report.name+
+". Gestational age "+report.weeks+" weeks. "+
+"Maternal heart rate "+report.bpm+" beats per minute. "+
+"Maternal oxygen saturation "+report.spo2+" percent. "+
+"Fetal heart rate "+report.fetal+" beats per minute. "+
+"Fetal movement count "+report.movement+" in 2 hours. "+
+"Please consult your healthcare professional for medical interpretation.";
+
+speechSynthesis.cancel();
+
+let speech=new SpeechSynthesisUtterance(message);
+speech.lang="en-IN";
+speech.speak(speech);
+}
+
+</script>
+</body>
+  </html>
